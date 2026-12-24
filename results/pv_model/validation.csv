@@ -1,0 +1,18 @@
+panel,quantity,condition,unit,datasheet,model,difference,error_pct,used_in_fit
+Vikram Solar Eldora 50P (50 W bin),isc,"1000 W/m2, 25 C",A,3.04,3.04,+0.000,+0.0,yes
+Vikram Solar Eldora 50P (50 W bin),voc,"1000 W/m2, 25 C",V,21.77,21.77,+0.000,+0.0,yes
+Vikram Solar Eldora 50P (50 W bin),vmp,"1000 W/m2, 25 C",V,17.89,17.89,+0.000,+0.0,yes
+Vikram Solar Eldora 50P (50 W bin),imp,"1000 W/m2, 25 C",A,2.8,2.8,+0.000,+0.0,yes
+Vikram Solar Eldora 50P (50 W bin),voc coefficient,25 to 50 C,%/C,-0.31,-0.31,+0.000,,yes
+Kyocera KC50T,isc,"1000 W/m2, 25 C",A,3.31,3.31,+0.000,+0.0,yes
+Kyocera KC50T,voc,"1000 W/m2, 25 C",V,21.7,21.7,+0.000,+0.0,yes
+Kyocera KC50T,vmp,"1000 W/m2, 25 C",V,17.4,17.4,+0.000,+0.0,yes
+Kyocera KC50T,imp,"1000 W/m2, 25 C",A,3.11,3.11,-0.000,-0.0,yes
+Kyocera KC50T,voc coefficient,25 to 50 C,%/C,-0.3783,-0.3783,-0.000,,yes
+Vikram Solar Eldora 50P (50 W bin),pmp coefficient,25 to 50 C,%/C,-0.41,-0.3695,+0.040,,no
+Kyocera KC50T,isc,"800 W/m2, 47 C",A,2.67,2.671,+0.001,+0.1,no
+Kyocera KC50T,voc,"800 W/m2, 47 C",V,19.7,19.65,-0.052,-0.3,no
+Kyocera KC50T,vmp,"800 W/m2, 47 C",V,15.3,15.6,+0.298,+1.9,no
+Kyocera KC50T,imp,"800 W/m2, 47 C",A,2.49,2.482,-0.008,-0.3,no
+Kyocera KC50T,pmp,"800 W/m2, 47 C",W,38,38.71,+0.714,+1.9,no
+Kyocera KC50T,pmp,"200 W/m2, 25 C",W,10.15,10.5,+0.347,+3.4,no
