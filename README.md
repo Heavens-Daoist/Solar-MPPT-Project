@@ -18,3 +18,35 @@ An end-to-end project exploring **solar PV energy harvesting and Maximum Power P
 
 The project follows the original Project C concept of taking solar modelling through MPPT and ultimately into embedded hardware. 
 
+## PV panel model
+
+`get_iv_curve(irradiance, temperature)` gives the current-voltage curve of a Vikram Solar Eldora 50P (50 W, 36 cells) for a chosen sunlight and cell temperature. It is a single-diode model fitted to the maker's datasheet.
+
+![Curves from 200 to 1000 W/m²](results/pv_model/irradiance_sweep.png)
+
+```python
+from pv_model import get_iv_curve
+
+curve = get_iv_curve(800, 45)              # W/m2, cell temperature in deg C
+print(curve.vmp, curve.imp, curve.pmp)     # 16.43 V, 2.252 A, 36.99 W
+```
+
+**How good is it?** The fit reproduces the datasheet at 1000 W/m² and 25 °C by design. The same method, used on a Kyocera KC50T, came within 2 % of a second datasheet point it had never seen (800 W/m², 47 °C) and gave 3.4 % too much power at 200 W/m². All of this is simulation against datasheets. No panel has been measured yet.
+
+**Run it** from this folder:
+
+```bash
+pip install numpy scipy matplotlib pytest
+python -m pv_model.fit_datasheet     # datasheet values -> fitted parameters
+python -m pv_model.make_results      # rebuilds results/pv_model/
+python -m pytest pv_model -q         # runs the checks
+```
+
+**Read more**
+
+- [Build guide](docs/BUILD_GUIDE.md): the whole model from the first photon, with code you can write yourself
+- [Practice notebook](notebooks/build_it_yourself.ipynb) ([open in Colab](https://colab.research.google.com/github/Heavens-Daoist/Solar-MPPT-Project/blob/main/notebooks/build_it_yourself.ipynb)): the same steps with blanks to fill in
+- [Validation notebook](notebooks/pv_model_validation.ipynb): the comparison with both datasheets
+- [Assumptions and limitations](docs/pv_model_limitations.md)
+- [Handoff for the MPPT and data work](docs/pv_model_handoff.md)
+- [Derivation](docs/pv_model_derivation.md), in report style
