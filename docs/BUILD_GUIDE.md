@@ -1,8 +1,10 @@
 # Build the solar panel model yourself
 
-This guide starts with one photon and ends with `get_iv_curve(irradiance, temperature)`, the function the rest of the team calls. It follows the code in `pv_model/` in the order it was built. Your own version comes to about 85 lines of Python.
+The MPPT code has to be tested before there is any hardware, so it needs a stand-in for the panel. That is what this model is. You give it the sunlight and the cell temperature, and it tells you the current at every voltage.
 
-Read sections 1 to 8 first. Then open the [practice notebook](../notebooks/build_it_yourself.ipynb), close this guide, and try section 9 from memory. Section 13 is for the night before the viva.
+This guide starts with one photon and ends with `get_iv_curve(irradiance, temperature)`, the function the rest of the team calls. Your own version comes to about 85 lines of Python.
+
+Read sections 1 to 8 first. Then open the [practice notebook](../notebooks/build_it_yourself.ipynb), close this guide, and try section 9 from memory. Section 11 is the story of how it was made, wrong turns included, and section 13 is for the night before the viva.
 
 The panel is a Vikram Solar Eldora 50P: 50 W, 36 cells, 21.77 V with nothing connected and 3.04 A with the terminals shorted.
 
@@ -23,7 +25,11 @@ Sunlight comes in packets called photons. In silicon, every outer electron is bu
 
 When an electron breaks loose it leaves an empty spot called a hole. Picture a full cinema where one person stands up. Now there is a person walking around and an empty seat. If nothing else happens, they sit back down and you get nothing.
 
-The pn junction stops them sitting back down. You met it in Electronic Devices: where n-type and p-type silicon meet, there is a built-in electric field pointing from the n side to the p side. It sweeps electrons one way and holes the other. Once they are on opposite sides, the easy way back together is through your wire, and that trip is the current.
+So the cell needs something that pulls the two apart, and that is the pn junction. Swap a few silicon atoms for phosphorus and each one brings a spare electron: that's n-type. Swap in boron and each one is an electron short, so it brings a hole: that's p-type.
+
+Now join them. It's like opening a door between a room with 100 people and a room with 10. Electrons wander from the n side to the p side, and holes wander the other way. That is called diffusion. But every electron that leaves uncovers a positive atom behind it, and every hole that leaves uncovers a negative one. The border ends up with plus on the n side and minus on the p side. That is an electric field, and it grows until it holds the wandering back.
+
+This field does the pulling. It points from n to p, so it sweeps electrons into the n side and holes into the p side. Being pushed by a field is called drift. Keep the two words apart: diffusion is wandering, drift is being pushed. Once the pair is on opposite sides, the easy way back together is through your wire, and that trip is the current.
 
 ![A photon frees an electron and a hole in the p side, and the field in the junction pulls the electron up to the n side](images/cell.svg)
 
@@ -39,6 +45,10 @@ Try one with numbers. A green photon at 530 nm carries 1240 / 530 = 2.34 eV. Sil
 Forget silicon for a minute and picture a water tank. A pump (the sun) pushes water in at a steady rate. A tap at the bottom is whatever you plug into the panel. The water level is voltage, and the flow through the tap is current.
 
 The tank has an overflow lip near the top. As the level gets close to it, water spills back out, and every extra centimetre makes it spill much faster.
+
+![A tank with a pump, an overflow lip, a pinhole and a tap. The water level is voltage and the flow out of the tap is current](images/tank.svg)
+
+The pinhole and the narrow pipe are small losses. They come in section 3.
 
 - **Tap wide open.** Everything the pump gives runs straight out and the level stays at zero. This is short circuit: 0 V, and the current is Isc = 3.04 A.
 - **Tap shut.** The level climbs until the spill equals the pump. This is open circuit: 0 A, and the voltage is Voc = 21.77 V.
@@ -56,7 +66,19 @@ Power is voltage times current. Wide open has no voltage and shut has no current
 | Fill factor | Pmp / (Voc × Isc), how square the curve is | 0.757 |
 | Efficiency | power out / sunlight in | 12.35 % |
 
-Check the last two by hand. Fill factor is 50.09 / (21.77 × 3.04) = 0.757. The panel is 0.666 m by 0.608 m, so full sun puts 405 W on it, and 50 / 405 = 12.35 %.
+Check the last two by hand. Fill factor is 50.09 / (21.77 × 3.04) = 0.757. For efficiency you need the sunlight going in. Sunlight is measured in watts per square metre and called irradiance, and full sun is 1000 W/m². The panel is 0.666 m by 0.608 m, so it catches 405 W, and 50 / 405 = 12.35 %.
+
+**Who picks the point on the curve? The load.** A resistor only allows I = V / R, which is a straight line from zero. The panel only allows its own curve. Both have to be true at once, so everything settles where the two cross. That straight line is called the load line.
+
+![Load lines for 2, 6.39 and 20 ohms crossing the I-V curve, and the power each one gets](../results/pv_model/load_lines.png)
+
+| Load | Settles at | Power |
+|---|---|---|
+| 2 Ω | 6.03 V, 3.02 A | 18.2 W |
+| 6.39 Ω | 17.89 V, 2.80 A | 50.1 W |
+| 20 Ω | 20.98 V, 1.05 A | 22.0 W |
+
+Same panel, same sun, and the wrong resistor wastes more than half the power. In full sun the best resistance is 17.89 / 2.80 = 6.39 Ω. At 200 W/m² it is 30 Ω. MPPT is the job of making whatever you plug in look like the best resistance of the moment.
 
 **Key concept: over most of the curve the panel holds its current steady and the load decides the voltage. A battery does the opposite.**
 
@@ -86,7 +108,7 @@ What happens if you change one part and leave the rest alone:
 | double Rs | the drop near Voc gets less steep, Voc stays | −5 % |
 | cut Rsh to a quarter | the flat part starts to slope down | −8 % |
 | 10 times I0 | Voc falls by 2.4 V | −13 % |
-| half the light | current halves, Voc falls by 0.75 V | −52 % |
+| half the light (Rsh doubles too, see section 7) | current halves, Voc falls by 0.7 V | −51 % |
 
 **Key concept: current out = light current − diode leak − shunt leak.**
 
@@ -109,9 +131,11 @@ I = I_{ph} - I_0\left[\exp\!\left(\frac{V + I R_s}{a}\right) - 1\right] - \frac{
 - Iph is the current made by light, in amps.
 - I0 is the diode's dark leakage, in amps. It is tiny, 2 nanoamps here.
 - n is the ideality factor, between 1 and 2. It says how closely the diode follows the ideal law.
-- Ns is the number of cells in series, 36.
+- Ns is the number of cells in series, 36. They share the voltage, so each one feels 1/36 of it.
 - k is Boltzmann's constant, T the cell temperature in kelvin and q the charge of an electron.
 - a is the voltage that makes the diode current grow 2.7 times. One ideal cell at 25 °C has kT/q = 25.7 mV, so ours is 1.116 × 36 × 0.02569 = 1.03 V.
+
+**Where the exponential comes from.** The field at the junction is a hill for electrons that want to cross from n to p. Heat makes them jiggle, and a few always have enough energy to get over. Make the hill 60 millivolts higher and ten times fewer make it. Voltage across the diode lowers the hill, so every extra 60 mV on an ideal cell lets ten times more current leak back. That is all exp(x/a) says. For our 36 cells with n = 1.116 the same factor of ten takes 2.4 V, which is why 10 times I0 cost 2.4 V in the table in section 3.
 
 Now try to solve for I. You can't, because I is on the left and also inside the exponential on the right. An equation like that is called implicit.
 
@@ -145,7 +169,9 @@ Do one with a calculator, at V = 17.89 V. The datasheet says the answer is 2.80 
 
 One step and you are half a milliamp away. A second step gives 2.80000. That's the scariest part of the whole model, and you just did it on a calculator.
 
-![Two tangent steps at 21 V, from 2.473 A to 1.163 A to the answer at 1.024 A](../results/pv_model/newton_steps.png)
+The picture shows a harder point, 21 V, where the first guess is far off.
+
+![Two tangent steps at 21 V, from 3.044 A to 1.303 A to 1.028 A, next to the answer at 1.024 A](../results/pv_model/newton_steps.png)
 
 **Why it never goes wrong here.** f only falls as I grows, and it curves downwards. A tangent to a curve like that always reaches zero at or above the true answer. So if you start above the answer, every step slides down towards it and none can overshoot. Anywhere in the model's range it needs six steps at most.
 
@@ -226,7 +252,9 @@ a(T) &= \frac{n N_s k T_K}{q}
 
 G is sunlight in W/m², T is cell temperature in °C and T_K is the same in kelvin. α is the datasheet's current coefficient in A per °C. Rs stays the same.
 
-Ea is an energy that sets how fast I0 grows. Physics says it should be close to silicon's band gap, 1.12 eV. The code picks the value that makes Voc fall at the datasheet's rate and gets 1.08 eV. Landing 4 % from theory is a good sign.
+**Where the I0 line comes from.** I0 is made by the electrons and holes that heat shakes loose with no light at all. In pure silicon, electrons times holes (ni² in your textbook) grows as T³ × exp(−Eg / kT), where Eg is the band gap. Divide the value at one temperature by the value at 25 °C and you get the second line. The n is there because our diode isn't ideal.
+
+Ea takes the place of Eg, so it should land close to 1.12 eV. The code picks the value that makes Voc fall at the datasheet's rate and gets 1.08 eV. Landing 4 % from theory is a good sign.
 
 ![Curves from 200 to 1000 W/m²: the current scales with the sun and the best voltage moves by less than 1 V](../results/pv_model/irradiance_sweep.png)
 
@@ -539,7 +567,7 @@ This one runs in your browser. It shows that four ordinary parts, wired together
 
 Then drag **Light current** down and see how little the voltage cares, until the current runs short.
 
-To build it from an empty page, open [CircuitJS](https://lushprojects.com/circuitjs/circuitjs.html), choose Circuits → Blank Circuit, and use the Draw menu:
+To build it from an empty page, open [CircuitJS](https://lushprojects.com/circuitjs/circuitjs.html) on a laptop, choose Circuits → Blank Circuit, and use the Draw menu:
 
 1. Inputs and Sources → Add Current Source, arrow pointing up. Double-click it and set 3.0441 A.
 2. Active Components → Add Diode, pointing down, next to the source. Double-click it, choose Create New Advanced Model, and set Saturation Current 2.0585e-9 and Emission Coefficient 39.92.
@@ -552,7 +580,22 @@ If the link above ever breaks, choose File → Import From Text and paste in [pa
 
 The 39.92 is n × 36 cells, slightly adjusted because the simulator assumes 27 °C: a / 0.025865 = 1.03252 / 0.025865.
 
-## 11. What's in the repo
+## 11. How it was made, and what's in the repo
+
+This is the order the work was done in, with the wrong turns left in.
+
+1. **Read what the model has to feed.** The task brief asks for `get_iv_curve(irradiance, temperature)`. The MPPT notebook already in the repo needs the current at any voltage and a panel of about 50 W.
+2. **Picked a panel.** The Eldora 50P has 36 cells and prints Isc, Voc, Vmp, Imp and all the temperature coefficients. The KC50T came along as a test case, because its datasheet prints a second operating point.
+3. **Typed the datasheets into JSON files**, with a link to each source, so no number is buried in the code.
+4. **Wrote the solver first** and checked it against the hand calculation in section 5.
+5. **Tried the textbook fit.** It gave n = 0.91, so the temperature fact was swapped for the low-light one.
+6. **Tried the new fit on the KC50T.** It gave a negative Rsh, so the fit got a rule that stops it there.
+7. **Compared with other people's work:** pvlib, NREL's numbers for the KC200GT, and the circuit simulator.
+8. **Predicted the KC50T's second point** and wrote down how far off the model was.
+9. **Broke the code in 12 places** to see if the tests noticed. They missed one, so that got its own test.
+10. **Ran the MPPT notebook's trackers on the new panel.** They still collect 98.8 to 99.8 % of the available energy, so the handoff works.
+
+Every table and picture comes out of one command, so nobody can improve a number by hand.
 
 | File | What it does |
 |---|---|
@@ -612,15 +655,27 @@ Cover the answers and say yours out loud first.
 
 **Why does sunlight mainly change current while heat shifts voltage?** Each useful photon gives at most one pair, so current follows the light. Voltage follows ln(Iph/I0). A fifth of the light costs 1.66 V. Going from 25 to 50 °C multiplies I0 by 23 and costs 1.69 V, with almost no change in current.
 
+**What are standard test conditions?** 1000 W/m², cells at 25 °C, and an agreed colour mix of sunlight called AM1.5. Every datasheet uses them so that panels can be compared. A real panel almost never sees them, because in 1000 W/m² the cells are far hotter than 25 °C.
+
+**Where does the other 88 % of the sunlight go?** Photons below 1.12 eV pass straight through. Photons above it waste the extra as heat. Some pairs recombine before the junction gets them. The glass reflects a little, and the metal lines, the frame and the gaps between cells catch light that makes no current.
+
 **What is the ideality factor?** It says how closely the diode follows the ideal law. n = 1 means recombination happens mostly outside the junction, and n = 2 means it happens mostly inside it. Ours is 1.116.
 
 ### About the maths
+
+**Why is the diode current exponential?** Electrons need enough heat energy to get over the junction's barrier, and the share that has it changes ten times for every 60 mV. Voltage across the diode lowers the barrier.
 
 **Why is the equation implicit?** The diode feels V + I × Rs, so I sits inside the exponential and also on the left side. With Rs = 0 it would be explicit.
 
 **Why Newton's method, and why does it always settle?** f(I) only falls and only curves downwards, so tangents land at or above the root. Starting from above, every step moves down towards it. It takes six steps at most in our range.
 
+**How fast does it get there?** Each step roughly squares the error. At 21 V, starting from 3.044 A, the error goes 0.28 A, 0.005 A, 0.000001 A, and then too small to matter.
+
 **Isn't there an exact formula?** There is one with the Lambert W function. Computers work that out by repeated steps too, so Newton on the original equation is simpler to follow. We used pvlib's Lambert W version to check ours.
+
+**Why one diode and not two?** The two-diode model has a second diode with n = 2, for recombination inside the junction. That part matters most in dim light. We fold both into one diode with n between 1 and 2. PVsyst and the CEC database do the same, and our datasheet has too few facts to pin down more.
+
+**How would you model two panels?** In series the voltages add: double Ns, Rs and Rsh and leave Iph and I0 alone. In parallel the currents add: double Iph and I0 and halve Rs and Rsh.
 
 **Five unknowns from four facts, so how?** We added a fifth: 5 % efficiency loss at 200 W/m², borrowed from the same maker's bigger panel. It is labelled ASSUMED, and `results/pv_model/sensitivity.csv` shows what happens if it's wrong.
 
@@ -637,6 +692,10 @@ Cover the answers and say yours out loud first.
 **How do you know the code is right?** It matches pvlib, NREL's published fit of another panel, and a circuit simulator. That shows the maths is solved properly. It doesn't show that the model matches a real panel.
 
 **So how good is the model?** On the KC50T's second datasheet point, which the fit never saw, it is within 2 %. NIST tested this type of model and found it predicts mono- and polycrystalline panels to within about 6 % RMS.
+
+**How would you measure this curve on a real panel?** Connect a load you can vary, step it from short circuit to open circuit, and log V and I at each step. Log the irradiance and the temperature at the back of a cell at the same time, or the curve can't be compared with anything. Go quickly, before the cells warm up.
+
+**Could you read Rs and Rsh off a measured curve?** Roughly. At Isc our curve falls 1 mA for every 0.24 V, which is 241 Ω, almost exactly Rsh. At Voc its slope is 0.67 Ω. The diode makes up a / Isc = 0.34 Ω of that, and the 0.33 Ω left over is close to Rs.
 
 **What is the difference between simulated and measured?** A simulated number comes out of equations and assumptions. A measured one comes off an instrument connected to hardware, and has its own uncertainty. Everything in this part is simulated, fitted or from a datasheet.
 
@@ -674,7 +733,7 @@ Cover the answers and say yours out loud first.
    a) 25   b) 30   c) about 61   d) 303
 5. The fit gives Rsh = −556 Ω. What do you do?
    a) use it, the numbers match   b) take the absolute value   c) reject it   d) set Rs negative too
-6. A panel gets hotter at constant sunlight. Its best operating voltage:
+6. A panel gets hotter at constant sunlight. What does its best operating voltage do?
    a) falls   b) rises   c) doesn't move   d) becomes Voc
 
 Answers: 1b, 2c, 3b, 4c (30 + 25 × 1000/800), 5c, 6a.
