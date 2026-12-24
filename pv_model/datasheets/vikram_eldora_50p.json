@@ -1,0 +1,29 @@
+{
+  "id": "vikram_eldora_50p",
+  "name": "Vikram Solar Eldora 50P (50 W bin)",
+  "technology": "polycrystalline silicon",
+  "cells_in_series": 36,
+  "label": "DATASHEET",
+  "source": {
+    "document": "Eldora Micro Series, Eldora 50P, VSPL/ENG/SC/08 Rev 01",
+    "url": "https://www.enfsolar.com/Product/pdf/Crystalline/53aa9298e3e0d.pdf",
+    "read_on": "2026-12-24"
+  },
+  "stc": {"irradiance": 1000, "cell_temperature": 25, "isc": 3.04, "voc": 21.77, "vmp": 17.89, "imp": 2.80, "pmp": 50},
+  "temperature_coefficients": {
+    "isc": {"value": 0.058, "unit": "%/C"},
+    "voc": {"value": -0.31, "unit": "%/C"},
+    "pmp": {"value": -0.41, "unit": "%/C"}
+  },
+  "noct": 45,
+  "tolerance": "+/-3 % on electrical values, 0 to +4.99 W on power",
+  "low_light": {
+    "irradiance": 200,
+    "efficiency_loss_pct": 5.0,
+    "label": "ASSUMED",
+    "why": "The 50P sheet gives no low-light number. This one is borrowed from Vikram's sheet for the 60-cell Eldora Prime, which uses the same kind of cell.",
+    "document": "Eldora Prime 1500V Series, VSL/ENG/SC/119 Rev 02",
+    "url": "https://cdn.enfsolar.com/Product/pdf/Crystalline/5b1f72a5abba7.pdf",
+    "read_on": "2026-12-24"
+  }
+}

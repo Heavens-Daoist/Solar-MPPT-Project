@@ -1,0 +1,28 @@
+{
+  "id": "kyocera_kc50t",
+  "name": "Kyocera KC50T",
+  "technology": "multicrystalline silicon",
+  "cells_in_series": 36,
+  "label": "DATASHEET",
+  "source": {
+    "document": "KC50T High Efficiency Multicrystal Photovoltaic Module, LIE/I09F0709-SAGKM",
+    "url": "https://www.energymatters.com.au/images/kyocera/KC50T.pdf",
+    "read_on": "2026-12-24"
+  },
+  "stc": {"irradiance": 1000, "cell_temperature": 25, "isc": 3.31, "voc": 21.7, "vmp": 17.4, "imp": 3.11, "pmp": 54},
+  "temperature_coefficients": {
+    "isc": {"value": 0.00133, "unit": "A/C"},
+    "voc": {"value": -0.0821, "unit": "V/C"}
+  },
+  "noct": 47,
+  "tolerance": "+10 % / -5 % on power",
+  "low_light": {
+    "irradiance": 200,
+    "efficiency_loss_pct": 6.2,
+    "label": "DATASHEET"
+  },
+  "second_point": {
+    "label": "DATASHEET, never used in the fit",
+    "irradiance": 800, "cell_temperature": 47, "isc": 2.67, "voc": 19.7, "vmp": 15.3, "imp": 2.49, "pmp": 38
+  }
+}
