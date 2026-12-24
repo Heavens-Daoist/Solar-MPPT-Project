@@ -1,0 +1,23 @@
+{
+  "id": "vikram_eldora_50p",
+  "name": "Vikram Solar Eldora 50P (50 W bin)",
+  "label": "FITTED to datasheet values. Not measured on a panel.",
+  "cells_in_series": 36,
+  "isc_temperature_coefficient_a_per_c": 0.0017632,
+  "noct": 45,
+  "fitted": {
+    "photocurrent_a": 3.044095331767802,
+    "saturation_current_a": 2.0584556812054203e-09,
+    "ideality_factor": 1.1163193498845654,
+    "series_resistance_ohm": 0.32401164387255804,
+    "shunt_resistance_ohm": 240.5168233952526,
+    "activation_energy_ev": 1.080450410083394
+  },
+  "low_light": {
+    "target_loss_pct": 5.0,
+    "target_label": "ASSUMED",
+    "model_loss_pct": 5.000000000000037,
+    "note": "low-light target met"
+  },
+  "made_by": "python -m pv_model.fit_datasheet"
+}

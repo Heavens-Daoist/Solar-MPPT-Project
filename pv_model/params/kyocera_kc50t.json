@@ -1,0 +1,23 @@
+{
+  "id": "kyocera_kc50t",
+  "name": "Kyocera KC50T",
+  "label": "FITTED to datasheet values. Not measured on a panel.",
+  "cells_in_series": 36,
+  "isc_temperature_coefficient_a_per_c": 0.00133,
+  "noct": 47,
+  "fitted": {
+    "photocurrent_a": 3.3100000074858076,
+    "saturation_current_a": 2.2491777482887023e-09,
+    "ideality_factor": 1.1113951867889373,
+    "series_resistance_ohm": 0.45502597680067974,
+    "shunt_resistance_ohm": null,
+    "activation_energy_ev": 1.1972556953447357
+  },
+  "low_light": {
+    "target_loss_pct": 6.2,
+    "target_label": "DATASHEET",
+    "model_loss_pct": 2.998249278033105,
+    "note": "low-light target not reachable: n stopped where Rsh or Rs would turn negative"
+  },
+  "made_by": "python -m pv_model.fit_datasheet"
+}
