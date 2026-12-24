@@ -163,6 +163,28 @@ def figure_stc():
     return fig
 
 
+def figure_load_lines():
+    """A resistor and a panel have to agree on V and I, so they settle where the two lines cross."""
+    pv = load_module(ELDORA)
+    c = pv.iv_curve(1000, 25)
+    fig, (left, right) = panels("Same panel, same sun: the load decides how much power you get")
+    left.plot(c.voltage, c.current, color=BLUES[2], lw=2)
+    right.plot(c.voltage, c.power, color=BLUES[2], lw=2)
+    for ohm, label_v, p_text, side in ((2, 3.4, (10, -4), "left"), (6.39, 9.5, (-12, 4), "right"),
+                                       (20, 13.5, (-12, 0), "right")):
+        v, i = pv.operating_point(ohm, 1000, 25)
+        end = min(3.4 * ohm, 23)
+        left.plot([0, end], [0, end / ohm], color=QUIET, lw=1.1, ls="--")
+        color = ORANGES[1] if ohm == 6.39 else QUIET
+        dot(left, v, i, color)
+        dot(right, v, v * i, color)
+        note(left, f"{ohm:g} Ω", (label_v, label_v / ohm), (8, -7))
+        note(right, f"{ohm:g} Ω: {v * i:.1f} W", (v, v * i), p_text, side)
+    left.set(ylabel="Current (A)", ylim=(0, 3.6), xlim=(0, 23.5))
+    right.set(ylabel="Power (W)", ylim=(0, 58), xlim=(0, 23.5))
+    return fig
+
+
 def sweep(title, conditions, colors, labels, anchor_v=None):
     pv = load_module(ELDORA)
     fig, (left, right) = panels(title)
@@ -238,7 +260,11 @@ def figure_kc50t():
 
 
 def figure_newton(v=21.0):
-    """The solver at work on one hard point, high up the steep side of the curve."""
+    """Newton's method on one hard point, high up the steep side of the curve.
+
+    It starts from Iph, like the hand calculation in the build guide. solve_current itself
+    starts from the lower of two ceilings, so here it would begin at 2.473 A.
+    """
     c = load_module(ELDORA).circuit(1000, 25)
 
     def f(i):
@@ -248,27 +274,28 @@ def figure_newton(v=21.0):
     def slope(i):
         return -c.rs * (c.i0 / c.a * np.exp((v + i * c.rs) / c.a) + c.gsh) - 1
 
-    fig, ax = panels(f"Newton's method at {v:g} V: two steps get within about 1 mA", count=1)
-    grid = np.linspace(0, 2.6, 300)
+    fig, ax = panels(f"Newton's method at {v:g} V: each step slides down to the answer", count=1)
+    grid = np.linspace(0, c.iph, 300)
     ax.plot(grid, f(grid), color=BLUES[2], lw=2, label="f(I), zero at the answer")
     ax.axhline(0, color=AXIS, lw=1)
-    guess = (c.a * np.log1p(c.iph / c.i0) - v) / c.rs
-    for step in range(3):
+    guess = c.iph
+    for step in range(2):
         nxt = guess - f(guess) / slope(guess)
         ax.plot([guess, nxt], [f(guess), 0], color=ORANGES[1], lw=1.2, label="tangent" if step == 0 else None)
         ax.plot([nxt, nxt], [0, f(nxt)], color=QUIET, lw=1, ls=":")
         dot(ax, guess, f(guess), ORANGES[1])
-        if step < 2:
-            note(ax, f"guess {step + 1}: {guess:.3f} A", (guess, f(guess)), (-10, -9), "right")
+        note(ax, f"guess {step + 1}: {guess:.3f} A", (guess, f(guess)), (-10, -9), "right")
         guess = nxt
+    note(ax, f"guess 3: {guess:.3f} A", (guess, 0), (12, 13))
     ring(ax, [solve_current(v, c)], [0], f"answer: {solve_current(v, c):.3f} A")
     ax.legend(loc="lower left", frameon=False, fontsize=9)
-    ax.set(xlabel="Guess for the current (A)", ylabel="f(I) (A)", xlim=(0, 2.7))
+    ax.set(xlabel="Guess for the current (A)", ylabel="f(I) (A)", xlim=(0, 3.2), ylim=(-4.4, 1.9))
     return fig
 
 
 FIGURES = {
     "iv_pv_stc.png": figure_stc,
+    "load_lines.png": figure_load_lines,
     "irradiance_sweep.png": figure_irradiance,
     "temperature_sweep.png": figure_temperature,
     "why_the_datasheet_is_not_enough.png": figure_ambiguity,
