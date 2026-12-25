@@ -1,0 +1,5 @@
+assumed_low_light_loss_pct,mean_weighted_error_pct,worst_weighted_error_pct,mean_error_at_200_25_pct,lowest_pct,highest_pct
+5,1.20,1.68,+6.3,+1.4,+8.3
+8,0.83,1.36,+3.0,-1.8,+4.9
+10,0.83,1.60,+1.4,-2.8,+2.6
+12,1.02,1.60,-0.2,-2.8,+2.3

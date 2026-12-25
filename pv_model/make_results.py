@@ -26,8 +26,8 @@ def sheet(panel):
     return json.loads((fd.HERE / "datasheets" / f"{panel}.json").read_text(encoding="utf-8"))
 
 
-def write_csv(name, header, rows):
-    with open(OUT / name, "w", newline="", encoding="utf-8") as f:
+def write_csv(name, header, rows, folder=OUT):
+    with open(folder / name, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
@@ -109,7 +109,7 @@ def sensitivity():
     """How much the borrowed low-light number matters: refit with other values of it."""
     _, ds = fd.read_datasheet(fd.HERE / "datasheets" / f"{ELDORA}.json")
     rows = []
-    for loss in (3.0, 4.5, 5.0, 6.2, 8.0):
+    for loss in (3.0, 4.5, 5.0, 6.2, 8.0, 10.0, 12.0):
         pv = refit(replace(ds, low_light_loss=loss / 100))
         hot, dim = pv.mpp(800, 45), pv.mpp(200, 25)
         rows.append((loss, f"{pv.n:.3f}", f"{pv.rs:.3f}", f"{1 / pv.gsh:.0f}", f"{pv.ea:.3f}",

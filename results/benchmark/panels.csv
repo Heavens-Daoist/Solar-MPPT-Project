@@ -1,0 +1,11 @@
+panel,technology,pmp_stc_w,measured_loss_at_200_pct,weighted_error_pct,nrel_model_weighted_error_pct,nrel_model_published_error_pct,rms_error_from_600_up_pct,error_at_200_25_pct,nrel_model_error_at_200_25_pct
+mSi0166,polycrystalline,46.24,12.3,1.68,1.83,1.83,1.40,+8.3,+10.7
+mSi0188,polycrystalline,45.91,11.1,1.68,2.01,1.68,1.53,+6.9,+10.0
+mSi0247,polycrystalline,45.82,11.8,1.22,1.95,1.92,0.95,+7.7,+10.8
+mSi0251,polycrystalline,45.66,12.3,1.15,1.94,1.92,0.87,+8.3,+11.7
+mSi460A8,polycrystalline,81.29,9.6,0.72,1.87,1.82,0.55,+5.1,+10.7
+mSi460BB,polycrystalline,80.84,6.3,0.73,1.50,1.48,0.86,+1.4,+7.6
+xSi11246,monocrystalline,77.12,-1.8,2.94,1.37,0.86,3.50,-6.7,+2.4
+xSi12922,monocrystalline,82.14,2.5,0.84,0.76,0.57,0.94,-2.5,+2.8
+HIT05662,heterojunction,218.48,2.6,0.85,0.69,0.52,1.02,-2.5,+1.6
+HIT05667,heterojunction,214.48,2.6,0.63,0.81,0.67,0.68,-2.5,+1.6
