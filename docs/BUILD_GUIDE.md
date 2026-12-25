@@ -315,7 +315,7 @@ The exam goes like this:
 
 ![Model curves for a 46 W panel at five light levels and three temperatures, with the lab measurements on top. They agree except at the knee in dim light](../results/benchmark/lab_curves.png)
 
-**One answer by hand.** At 600 W/m² and 25 °C the lab got 26.99 W out of panel mSi0166, and the model says 27.49 W. The error is 27.49 / 26.99 − 1 = 1.85 % too high.
+**One answer by hand.** At 200 W/m² and 25 °C the lab got 8.11 W out of panel mSi0166, and the model says 8.78 W. The error is 8.78 / 8.11 − 1 = 0.083, so 8.3 % too high.
 
 **One score for the whole exam.** Eighteen errors are hard to compare, so NREL turns them into one number:
 
