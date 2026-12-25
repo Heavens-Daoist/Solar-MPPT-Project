@@ -61,6 +61,10 @@ def solve_current(voltage, c, tol=1e-10, max_steps=100):
     i = np.full(v.shape, c.iph)
     if c.rs > 0:
         i = np.minimum(i, np.maximum(diode_limit - v, 0.0) / c.rs)
+        # Far above Voc the current is large and negative. From zero, Newton would need a step
+        # for every a/Rs amps, which can be hundreds, so start close to the answer instead.
+        pushed_limit = c.a * np.log1p((c.iph + np.maximum(v, 0.0) / c.rs) / c.i0)
+        i = np.minimum(i, (pushed_limit - v) / c.rs)
 
     for _ in range(max_steps):
         x = v + i * c.rs                        # voltage across the diode itself

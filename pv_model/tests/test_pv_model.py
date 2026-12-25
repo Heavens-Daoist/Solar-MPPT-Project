@@ -66,6 +66,16 @@ def test_newton_settles_for_odd_parameters():
         assert np.max(np.abs(equation(v, solve_current(v, c), c))) < 1e-8
 
 
+def test_newton_settles_far_above_open_circuit():
+    """A simulation can ask for a silly voltage. 130 V used to take too many steps and raise an error."""
+    for g, t in ((0, 25), (200, 25), (1000, 25), (1400, -40)):
+        c = load_module().circuit(g, t)
+        v = np.array([30.0, 130.0, 1000.0])
+        i = solve_current(v, c)
+        assert np.all(i < 0)
+        assert np.max(np.abs(equation(v, i, c) / i)) < 1e-9
+
+
 def test_max_power_point_beats_a_fine_sweep():
     pv = load_module()
     for g in SUN:
@@ -100,10 +110,12 @@ def test_voc_falls_at_the_datasheet_rate():
     assert drop == pytest.approx(-0.0031 * 21.77, rel=1e-6)
 
 
-def test_dim_light_costs_the_assumed_five_percent():
+def test_dim_light_costs_the_share_in_the_datasheet_file():
     """Goes through the public functions, so it also checks that Gsh shrinks with the sun."""
     pv = load_module()
-    assert pv.mpp(200, 25)[2] / (0.2 * pv.mpp(1000, 25)[2]) == pytest.approx(0.95, abs=1e-6)
+    sheet = json.loads((fd.HERE / "datasheets" / f"{pv.id}.json").read_text(encoding="utf-8"))
+    kept = 1 - sheet["low_light"]["efficiency_loss_pct"] / 100
+    assert pv.mpp(200, 25)[2] / (0.2 * pv.mpp(1000, 25)[2]) == pytest.approx(kept, abs=1e-6)
 
 
 @pytest.mark.parametrize("panel", PANELS)
