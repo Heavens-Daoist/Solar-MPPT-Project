@@ -218,7 +218,7 @@ So the fifth fact has to come from somewhere other than full sun. The textbook c
 
 We used dim light instead. Vikram's datasheet for a bigger panel in the same series says efficiency drops 5 % by 200 W/m². The 50P's own sheet doesn't say, so this number is borrowed and labelled ASSUMED everywhere in the repo. It gives n = 1.116.
 
-Does a wrong guess matter? Going from 3 % to 8 % moves the power at 800 W/m² by 1.4 %, and at 200 W/m² by 5 %. So it hardly matters in good sun and matters more in dim light.
+Does a wrong guess matter? Going from 3 % to 12 % moves the power at 800 W/m² by 2.4 %, and at 200 W/m² by 9 %. So it hardly matters in good sun and matters more in dim light. Section 8 has what a lab found on real panels.
 
 **When the maths gives nonsense.** Do the same with a Kyocera KC50T, whose datasheet says 6.2 %. You get n = 1.30 and Rsh = −556 Ω. A negative resistance would make power out of nothing. So the code stops at n = 1.11, where the leak reaches zero, and accepts that the KC50T model will be a little off in dim light.
 
@@ -273,16 +273,18 @@ Ea takes the place of Eg, so it should land close to 1.12 eV. The code picks the
 
 ## 8. How we know it works
 
-There are two separate questions, and people mix them up.
+There are three separate questions, and people mix them up.
 
-**Is the code solving the equation properly?**
+### Is the code solving the equation properly?
 
 - pvlib is a widely used open-source solar library. It gives the same currents to within a trillionth of an amp.
 - NREL's SAM software comes with fitted numbers for another panel, the Kyocera KC200GT. Give our fit the same datasheet points and the same n, and it returns their Rs (0.3255 Ω) and Rsh (171.6 Ω).
 - An online circuit simulator, with the same four parts and a 6.39 Ω load, shows 17.89 V and 2.8 A.
 - We broke the code on purpose in 12 places. The tests caught 11, so we added one more test and now they catch all 12.
 
-**Does the equation describe a real panel?** The points used in the fit can't answer that, since they match by design. These numbers were kept away from the fit:
+### Can it predict a point it never saw?
+
+The points used in the fit can't answer that, since they match by design. The KC50T's datasheet prints a second operating point, and these numbers were kept away from the fit:
 
 | Check | Datasheet | Model | Difference |
 |---|---|---|---|
@@ -296,7 +298,60 @@ There are two separate questions, and people mix them up.
 
 ![KC50T curves at 1000 and 800 W/m² with the datasheet values marked](../results/pv_model/kc50t_prediction.png)
 
-The model is good in strong sun and a bit optimistic in heat and dim light. Nobody has measured the real panel yet, so all of this is a model compared with paper.
+That is still a model against paper.
+
+### Does it match panels that somebody measured?
+
+This needs a benchmark: an exam that somebody else set, with answers you can't touch.
+
+NREL, the US government's renewable energy lab, published a good one. A test lab took ten silicon panels and measured each of them at 18 mixes of sunlight and heat, from 100 to 1100 W/m² and from 15 to 65 °C. Six of the ten are polycrystalline like the Eldora. Four of those are nearly its size, with 36 cells and 46 W.
+
+The exam goes like this:
+
+1. Give the fit only what a datasheet prints: Isc, Voc, Vmp and Imp in full sun at 25 °C, and two temperature coefficients.
+2. Hide the other 17 measurements.
+3. Predict the best power at each of those 17.
+4. Uncover the answers and compare.
+
+![Model curves for a 46 W panel at five light levels and three temperatures, with the lab measurements on top. They agree except at the knee in dim light](../results/benchmark/lab_curves.png)
+
+**One answer by hand.** At 600 W/m² and 25 °C the lab got 26.99 W out of panel mSi0166, and the model says 27.49 W. The error is 27.49 / 26.99 − 1 = 1.85 % too high.
+
+**One score for the whole exam.** Eighteen errors are hard to compare, so NREL turns them into one number:
+
+```math
+\text{score} = \frac{\sum G \times |\text{error}|}{\sum G}
+```
+
+G is the sunlight in W/m², |error| is the size of the power error in % with its sign dropped, and Σ means "add up all 18". Multiplying by G makes a mistake in strong sun count for more, because that's where most of the energy is. For mSi0166 the top adds up to 19,960 and the bottom to 11,900, so its score is 1.68 %. Lower is better.
+
+NREL has a model of its own in its SAM software, with six parameters. It sat the same exam with the same numbers:
+
+| Panels | Our score | NREL's model |
+|---|---|---|
+| four polycrystalline, 46 W | 1.15 to 1.68 % | 1.83 to 2.01 % |
+| two polycrystalline, 81 W | 0.72 and 0.73 % | 1.87 and 1.50 % |
+| two monocrystalline and two heterojunction | 0.63 to 2.94 % | 0.69 to 1.37 % |
+
+Ours does better on all six polycrystalline panels. The other four are different kinds of silicon panel that lose less in dim light, and NREL's model does better on three of them. So this fit is for panels like the Eldora.
+
+![Power error against sunlight for our fit and for the NREL model: both near zero in strong sun and too high in dim light, ours by less](../results/benchmark/power_error.png)
+
+What the exam says about the six polycrystalline panels:
+
+- **Strong sun: good.** From 600 W/m² up, the power is 1.1 % off and never more than 2.6 %. The lab itself only promises ±2.8 %. (The 1.1 % is an RMS: square the errors, take the average, then the square root, so big misses count extra.)
+- **Heat: good.** At 65 °C in full sun they land between −0.9 and +1.5 %.
+- **Dim light: too generous.** The model promises 6 % too much at 200 W/m² and 11 % too much at 100 W/m².
+
+**Why dim light goes wrong.** Isc and Voc are still within 1 % at 200 W/m². The knee between them is too square. We told the fit that a panel loses 5 % of its efficiency by 200 W/m², and the lab's 46 W panels lost 11 to 12 %.
+
+Go back to the tank. A real pinhole leaks nearly as much under a weak pump as under a strong one, so it steals a bigger share of a small flow. Our model makes the pinhole shrink along with the pump (that's the Rsh line in section 7), so its share never grows. We tried a pinhole that stays the same size, and 6 % too high became 2 % too low. Real panels sit in between.
+
+**What about the shape between the landmarks?** A Photowatt PWP201 panel was measured at 25 points along one curve, and many papers test their methods on it. We gave our fit four landmarks and let it draw the rest. It comes out 9.8 mA off on a 1.03 A panel, about 1 %. With all five numbers free to move, the equation gets to 2.425 mA by the papers' formula, the same as the best published fits.
+
+![The 25 measured points of the PWP201 with our curve through them, and the error in milliamps along the curve](../results/benchmark/pwp201_curve.png)
+
+One thing is still missing: nobody has measured the Eldora itself.
 
 **Key concept: only a number the fit never saw can test the fit.**
 
@@ -594,8 +649,9 @@ This is the order the work was done in, with the wrong turns left in.
 8. **Predicted the KC50T's second point** and wrote down how far off the model was.
 9. **Broke the code in 12 places** to see if the tests noticed. They missed one, so that got its own test.
 10. **Ran the MPPT notebook's trackers on the new panel.** They still collect 98.8 to 99.8 % of the available energy, so the handoff works.
+11. **Went looking for a benchmark.** A teammate asked how good the model really is. We took NREL's lab measurements and the Photowatt curve, gave NREL's own model the same exam, and wrote down where ours fails.
 
-Every table and picture comes out of one command, so nobody can improve a number by hand.
+Every table and picture comes out of a script, so nobody can improve a number by hand.
 
 | File | What it does |
 |---|---|
@@ -604,8 +660,11 @@ Every table and picture comes out of one command, so nobody can improve a number
 | `pv_model/datasheets/*.json` | what the makers printed, with links |
 | `pv_model/params/*.json` | the fitted numbers, written by the fit |
 | `pv_model/make_results.py` | rebuilds every table and picture in `results/pv_model/` |
-| `pv_model/tests/` | 31 checks, including the ones in section 8. Two of them need pvlib. |
-| `notebooks/pv_model_validation.ipynb` | the comparison with the datasheets |
+| `pv_model/measured/` | what the labs measured, with sources |
+| `pv_model/benchmark.py` | the exam in section 8. It writes to `results/benchmark/` |
+| `pv_model/tests/` | 51 checks, including the ones in section 8. Four of them need pvlib or NREL's solver, and are skipped without them. |
+| `notebooks/pv_model_validation.ipynb` | the comparisons with the datasheets and with the lab |
+| `docs/pv_model_benchmark.md` | the benchmark in full: every table, and why dim light goes wrong |
 | `docs/pv_model_handoff.md` | how B and E use the model |
 | `docs/pv_model_limitations.md` | what was assumed and where it breaks |
 | `docs/pv_model_derivation.md` | sections 4 to 7 in report style, with references |
@@ -616,6 +675,7 @@ Run it from the repo folder:
 pip install numpy scipy matplotlib pytest
 python -m pv_model.fit_datasheet     # datasheet -> params
 python -m pv_model.make_results      # params -> tables and figures
+python -m pv_model.benchmark         # model against measured panels
 python -m pytest pv_model -q         # all checks
 ```
 
@@ -634,12 +694,13 @@ To add another panel, copy one file in `datasheets/`, type in the new numbers an
 Say these before the examiner does.
 
 - **It describes an average panel on paper.** The datasheet allows ±3 % on voltage and current, and up to 4.99 W extra power. The panel you buy will differ.
-- **n rests on a borrowed number.** That can shift dim-light power by 2 to 3 %.
-- **It is a bit optimistic in heat and dim light,** by about 1.5 % at 60 °C and maybe 3 % at 200 W/m².
+- **It promises too much in dim light.** On the lab's polycrystalline panels it was 6 % too high at 200 W/m² and 11 % at 100 W/m². If the Eldora is like the 46 W ones, the 9.5 W the model gives at 200 W/m² is really about 8.8 W.
+- **n rests on a borrowed number.** The 5 % low-light loss comes from a bigger Vikram panel, and it's the reason for the point above.
+- **It may be a little kind in heat.** For the Eldora, power falls by 0.37 % per °C where the datasheet says 0.41 %. That adds up to about 1.5 % at 60 °C. The lab's panels didn't show this.
 - **It can't do shade.** With part of the panel shaded, bypass diodes switch on and the power curve can have two peaks. This model always has one.
 - **It has no memory.** Real cells take minutes to warm up. Here the temperature is whatever you type in.
 
-A measured curve of your own panel would fix the first two. That is the most useful next step for this part of the project.
+Two measured curves of your own panel, one in full sun and one in dim light, would fix the first three. That is the most useful next step for this part of the project.
 
 ## 13. Viva questions
 
@@ -691,17 +752,25 @@ Cover the answers and say yours out loud first.
 
 **How do you know the code is right?** It matches pvlib, NREL's published fit of another panel, and a circuit simulator. That shows the maths is solved properly. It doesn't show that the model matches a real panel.
 
-**So how good is the model?** On the KC50T's second datasheet point, which the fit never saw, it is within 2 %. NIST tested this type of model and found it predicts mono- and polycrystalline panels to within about 6 % RMS.
+**So how good is the model?** On lab measurements of six polycrystalline panels, its power is 1.1 % off from 600 W/m² up, and about 6 % too high at 200 W/m². None of those is our panel, which nobody has measured. NIST tested this type of model too and found about 6 % RMS on mono- and polycrystalline panels.
+
+**What did you benchmark it against?** Two things. NREL published lab measurements of ten silicon panels, each at 18 mixes of sunlight and temperature. We gave the fit one row per panel, like a datasheet, and it predicted the other 17. Then we used a Photowatt PWP201 curve with 25 measured points to check the shape.
+
+**Is it better than NREL's model?** On those six polycrystalline panels, yes: an average score of 1.2 % against 1.85 %, both run by us on NREL's scoring. On the four mono and heterojunction panels NREL's wins three. The six are probably only two products, so I wouldn't claim more than that.
+
+**Why is it wrong in dim light?** We assumed a panel loses 5 % of its efficiency by 200 W/m². Small panels in the lab lost 11 to 12 %. Their leak through Rsh doesn't shrink as fast as our rule says, so it takes a bigger share of a small current.
+
+**How would you fix it?** Measure our own panel in full sun and in dim light, and fit to both. Until then, setting the loss to 10 % cuts the average error at 200 W/m² from 6.3 to 1.4 % on the lab's panels. It makes one of the six worse, so there is no number that suits every panel.
 
 **How would you measure this curve on a real panel?** Connect a load you can vary, step it from short circuit to open circuit, and log V and I at each step. Log the irradiance and the temperature at the back of a cell at the same time, or the curve can't be compared with anything. Go quickly, before the cells warm up.
 
 **Could you read Rs and Rsh off a measured curve?** Roughly. At Isc our curve falls 1 mA for every 0.24 V, which is 241 Ω, almost exactly Rsh. At Voc its slope is 0.67 Ω. The diode makes up a / Isc = 0.34 Ω of that, and the 0.33 Ω left over is close to Rs.
 
-**What is the difference between simulated and measured?** A simulated number comes out of equations and assumptions. A measured one comes off an instrument connected to hardware, and has its own uncertainty. Everything in this part is simulated, fitted or from a datasheet.
+**What is the difference between simulated and measured?** A simulated number comes out of equations and assumptions. A measured one comes off an instrument connected to hardware, and has its own uncertainty. Everything we say about the Eldora is simulated, fitted or from its datasheet. The measured numbers in section 8 come from other people's panels.
 
 **Why didn't you use the I-V graph on the Eldora datasheet?** It's a sketch. Its 1000 W/m² curve only starts at 15 V and meets zero near 22.2 V, while the table on the same page says 21.77 V.
 
-**Which assumption would you blame first if a real panel disagrees?** The panel itself, since the datasheet allows ±3 %. Then the cell temperature, which is usually estimated. Then the borrowed low-light number.
+**Which assumption would you blame first if a real panel disagrees?** The panel itself, since the datasheet allows ±3 %. Then the cell temperature, which is usually estimated. In dim light I'd blame the borrowed low-light number first.
 
 ### About the rest of the project
 
@@ -735,8 +804,10 @@ Cover the answers and say yours out loud first.
    a) use it, the numbers match   b) take the absolute value   c) reject it   d) set Rs negative too
 6. A panel gets hotter at constant sunlight. What does its best operating voltage do?
    a) falls   b) rises   c) doesn't move   d) becomes Voc
+7. The model says 9.5 W at 200 W/m². What would a small real panel most likely give?
+   a) 9.5 W   b) a bit less   c) a bit more   d) nothing
 
-Answers: 1b, 2c, 3b, 4c (30 + 25 × 1000/800), 5c, 6a.
+Answers: 1b, 2c, 3b, 4c (30 + 25 × 1000/800), 5c, 6a, 7b.
 
 ## Sources
 
@@ -748,3 +819,6 @@ Answers: 1b, 2c, 3b, 4c (30 + 25 × 1000/800), 5c, 6a.
 - W. De Soto, S. A. Klein, W. A. Beckman, "Improvement and validation of a model for photovoltaic array performance", Solar Energy 80 (2006) 78-88, [doi:10.1016/j.solener.2005.06.010](https://doi.org/10.1016/j.solener.2005.06.010).
 - [M. T. Boyd and others, "Evaluation and Validation of Equivalent Circuit Photovoltaic Solar Cell Performance Models"](https://www.nist.gov/node/577671), Journal of Solar Energy Engineering 133 (2011). The 6 % figure.
 - The CEC module list from NREL's SAM software, release 2018.11.11 r2, as shipped with [pvlib 0.16.2](https://pypi.org/project/pvlib/0.16.2/). The KC200GT values and the 27 % count.
+- NREL's lab measurements: W. Marion and others, NREL/TP-5200-61610 (2014), data at [doi:10.21948/1811521](https://doi.org/10.21948/1811521), repackaged by Anton Driesse in [pvpltools](https://github.com/pvplabs/pvpltools). Section 8.
+- A. Dobos and J. Freeman, [NREL/CP-6A20-68637](https://nrel.gov/docs/fy19osti/68637.pdf). NREL's scoring, and the scores it published for its own model.
+- The Photowatt PWP201 curve: Y. Bouali and B. Alamri, [Mathematics 13(1), 19](https://www.mdpi.com/2227-7390/13/1/19), table A1. Its landmarks: [arXiv:2005.06698](https://arxiv.org/pdf/2005.06698), table I. The best published fits: [PMC8045010](https://pmc.ncbi.nlm.nih.gov/articles/PMC8045010/), table 7.

@@ -18,7 +18,7 @@ Hirakjyoti Kalita
 
 ## Current Status
 
-The model is finished. It matches the Vikram Solar Eldora 50P datasheet, and the same method was checked against a Kyocera KC50T. It has not been compared with a measured panel yet.
+The model is finished. It matches the Vikram Solar Eldora 50P datasheet. The same method was checked against a Kyocera KC50T datasheet and against lab measurements of ten other panels ([benchmark](../docs/pv_model_benchmark.md)). The Eldora itself hasn't been measured yet.
 
 | File | What it does |
 |---|---|
@@ -27,6 +27,8 @@ The model is finished. It matches the Vikram Solar Eldora 50P datasheet, and the
 | `datasheets/` | what the makers printed, with sources |
 | `params/` | the fitted parameters |
 | `make_results.py` | rebuilds the tables and figures in `results/pv_model/` |
+| `measured/` | lab measurements of real panels, with sources |
+| `benchmark.py` | compares the model with them and rebuilds `results/benchmark/` |
 | `tests/` | the checks |
 
 Run these from the repo folder, one level up:
@@ -34,6 +36,7 @@ Run these from the repo folder, one level up:
 ```bash
 python -m pv_model.fit_datasheet
 python -m pv_model.make_results
+python -m pv_model.benchmark
 python -m pytest pv_model -q
 ```
 

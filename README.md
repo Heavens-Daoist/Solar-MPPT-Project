@@ -31,7 +31,9 @@ curve = get_iv_curve(800, 45)              # W/m2, cell temperature in deg C
 print(curve.vmp, curve.imp, curve.pmp)     # 16.43 V, 2.252 A, 36.99 W
 ```
 
-**How good is it?** The fit reproduces the datasheet at 1000 W/m² and 25 °C by design. The same method, used on a Kyocera KC50T, came within 2 % of a second datasheet point it had never seen (800 W/m², 47 °C) and gave 3.4 % too much power at 200 W/m². All of this is simulation against datasheets. No panel has been measured yet.
+**How good is it?** We tested the same method on lab measurements of six real polycrystalline panels, published by NREL. From 600 W/m² up, the predicted power is 1.1 % off (RMS), and the error is lower than that of NREL's own six-parameter model on all six panels. In dim light it reads high, by about 6 % at 200 W/m². The [benchmark](docs/pv_model_benchmark.md) has the full comparison. The Eldora 50P itself hasn't been measured yet.
+
+![Model curves with lab measurements of a 46 W panel on top](results/benchmark/lab_curves.png)
 
 **Run it** from this folder:
 
@@ -39,6 +41,7 @@ print(curve.vmp, curve.imp, curve.pmp)     # 16.43 V, 2.252 A, 36.99 W
 pip install numpy scipy matplotlib pytest
 python -m pv_model.fit_datasheet     # datasheet values -> fitted parameters
 python -m pv_model.make_results      # rebuilds results/pv_model/
+python -m pv_model.benchmark         # compares with measured panels, rebuilds results/benchmark/
 python -m pytest pv_model -q         # runs the checks
 ```
 
@@ -46,7 +49,8 @@ python -m pytest pv_model -q         # runs the checks
 
 - [Build guide](docs/BUILD_GUIDE.md): the whole model from the first photon, with code you can write yourself
 - [Practice notebook](notebooks/build_it_yourself.ipynb) ([open in Colab](https://colab.research.google.com/github/Heavens-Daoist/Solar-MPPT-Project/blob/main/notebooks/build_it_yourself.ipynb)): the same steps with blanks to fill in
-- [Validation notebook](notebooks/pv_model_validation.ipynb): the comparison with both datasheets
+- [Benchmark](docs/pv_model_benchmark.md): the model against panels measured in a lab, and against NREL's own model
+- [Validation notebook](notebooks/pv_model_validation.ipynb): the comparisons with datasheets and with the lab, with the code
 - [Assumptions and limitations](docs/pv_model_limitations.md)
 - [Handoff for the MPPT and data work](docs/pv_model_handoff.md)
 - [Derivation](docs/pv_model_derivation.md), in report style

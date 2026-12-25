@@ -46,7 +46,7 @@ pv.operating_point(10.0, 800, 45)  # (V, I) when the panel feeds 10 ohm
 v, i = pv.operating_point(R_load / D**2, irradiance, temperature)
 ```
 
-`pv.mpp(irradiance, temperature)[2]` is the true maximum power, for tracking efficiency. One call takes about 20 microseconds, so 5000 steps cost about 0.1 s.
+`pv.mpp(irradiance, temperature)[2]` is the true maximum power, for tracking efficiency. One call takes 20 to 40 microseconds, so 5000 steps cost 0.1 to 0.2 s.
 
 What changes when you swap out the placeholder curve:
 
@@ -69,6 +69,8 @@ For a 2.7 Ω load, the best duty cycle is 0.65 at 1000 W/m² and 0.30 at 200 W/m
 - Datasheet values are in `pv_model/datasheets/`, each with its source and date. Fitted values are in `pv_model/params/`. They are kept apart on purpose.
 - `results/pv_model/validation.csv` lists every comparison and says whether the fit had already used that number. Only the rows marked `no` test the model.
 - `results/pv_model/mpp_table.csv` has Isc, Voc, Vmp, Imp and Pmp for 100 to 1000 W/m² and 0 to 75 °C.
+- [pv_model_benchmark.md](pv_model_benchmark.md) compares the model with panels measured in a lab. Those measurements are in `pv_model/measured/`, with sources, so you can test other models on them too.
+- For energy totals on dull days, remember that the model reads high in dim light: about 6 % at 200 W/m² on the lab's panels.
 - Assumptions, known errors and their likely causes are in [pv_model_limitations.md](pv_model_limitations.md).
 - Label anything computed with this model SIMULATED.
 
